@@ -1,0 +1,115 @@
+{
+  "car_parts": {
+    "bumper": {
+      "repair_cost": 3000,
+      "replacement_cost": 8000,
+      "description": "Front or rear bumper damage (Maruti Swift/Wagon R average)"
+    },
+    "door": {
+      "repair_cost": 4000,
+      "replacement_cost": 12000,
+      "description": "Side door damage (includes denting, painting, labor)"
+    },
+    "hood": {
+      "repair_cost": 3500,
+      "replacement_cost": 10000,
+      "description": "Hood/bonnet damage (includes panel and painting)"
+    },
+    "fender": {
+      "repair_cost": 2500,
+      "replacement_cost": 6000,
+      "description": "Front or rear fender damage (mudguard)"
+    },
+    "mirror": {
+      "repair_cost": 1000,
+      "replacement_cost": 2500,
+      "description": "Side mirror damage (ORVM - Outer Rear View Mirror)"
+    },
+    "windshield": {
+      "repair_cost": 2000,
+      "replacement_cost": 6000,
+      "description": "Windshield damage (front glass)"
+    },
+    "headlight": {
+      "repair_cost": 800,
+      "replacement_cost": 3500,
+      "description": "Headlight assembly damage (Halogen)"
+    },
+    "taillight": {
+      "repair_cost": 600,
+      "replacement_cost": 2500,
+      "description": "Taillight assembly damage"
+    },
+    "roof": {
+      "repair_cost": 5000,
+      "replacement_cost": 15000,
+      "description": "Roof panel damage (major work)"
+    },
+    "trunk": {
+      "repair_cost": 3000,
+      "replacement_cost": 8000,
+      "description": "Trunk/boot lid damage (dickey)"
+    },
+    "quarter_panel": {
+      "repair_cost": 4000,
+      "replacement_cost": 10000,
+      "description": "Quarter panel damage (rear side panel)"
+    },
+    "grille": {
+      "repair_cost": 1000,
+      "replacement_cost": 3000,
+      "description": "Front grille damage (radiator grille)"
+    },
+    "alloy_wheel": {
+      "repair_cost": 1500,
+      "replacement_cost": 5000,
+      "description": "Alloy wheel damage (per wheel)"
+    },
+    "fog_lamp": {
+      "repair_cost": 500,
+      "replacement_cost": 2000,
+      "description": "Fog lamp assembly"
+    },
+    "side_skirt": {
+      "repair_cost": 2000,
+      "replacement_cost": 4000,
+      "description": "Side skirt/body cladding"
+    },
+    "spoiler": {
+      "repair_cost": 1500,
+      "replacement_cost": 4000,
+      "description": "Rear spoiler damage"
+    }
+  },
+  "damage_thresholds": {
+    "minor": 0.3,
+    "moderate": 0.6,
+    "severe": 0.9,
+    "description": "Confidence thresholds for damage severity classification"
+  },
+  "severity_multipliers": {
+    "minor": 0.5,
+    "moderate": 1.0,
+    "severe": 1.5,
+    "description": "Cost multipliers based on damage severity"
+  },
+  "labor_cost": {
+    "hourly_rate": 300,
+    "description": "Average labor cost per hour (INR) for budget cars in India"
+  },
+  "currency": "INR",
+  "notes": [
+    "All costs are in Indian Rupees (₹)",
+    "Prices based on budget cars like Maruti Swift, Wagon R, Alto (2025)",
+    "Costs vary based on car make/model and city (Tier 1/2/3)",
+    "Repair costs include labor, materials, and painting",
+    "Replacement costs include aftermarket/genuine parts and installation",
+    "Minor damage: < 30% confidence - small dents, scratches (₹1,500-₹3,000)",
+    "Moderate damage: 30-60% confidence - medium dents, paint damage (₹3,000-₹6,000)",
+    "Severe damage: > 60% confidence - large dents, structural damage (₹8,000-₹15,000)",
+    "Authorized service centers charge 20-30% more",
+    "Local body shops may offer 20-30% lower prices",
+    "Genuine parts cost 30-50% more than aftermarket parts",
+    "GST (18%) may be applicable on parts and services"
+  ]
+}

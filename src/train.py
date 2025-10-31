@@ -102,7 +102,8 @@ def train_model(architecture: str = "mobilenet",
                 learning_rate: float = 0.001,
                 use_augmentation: bool = True,
                 fine_tune: bool = False,
-                unfreeze_layers: int = 40):
+                unfreeze_layers: int = 40,
+                img_size: tuple = (224, 224)):
     """
     Train the car damage detection model.
     
@@ -114,6 +115,7 @@ def train_model(architecture: str = "mobilenet",
         use_augmentation: Whether to use data augmentation
         fine_tune: Whether to unfreeze layers for fine-tuning
         unfreeze_layers: Number of layers to unfreeze from the end
+        img_size: Input image size (height, width)
     """
     print("=" * 60)
     print("Car Damage Detection Model Training")
@@ -131,7 +133,7 @@ def train_model(architecture: str = "mobilenet",
         print(f"Unfreezing last {unfreeze_layers} layers")
     
     car_model = CarDamageModel(
-        img_size=(224, 224),
+        img_size=img_size,
         num_classes=num_classes,
         use_pretrained=True,
         fine_tune=fine_tune,
@@ -262,7 +264,8 @@ def main():
         learning_rate=config["learning_rate"],
         use_augmentation=config["use_augmentation"],
         fine_tune=config.get("fine_tune", False),
-        unfreeze_layers=config.get("unfreeze_layers", 40)
+        unfreeze_layers=config.get("unfreeze_layers", 40),
+        img_size=tuple(config.get("img_size", [224, 224]))
     )
 
 

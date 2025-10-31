@@ -258,6 +258,61 @@
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
 }
 
+.part-item-detailed {
+  background: white;
+  padding: 1rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.part-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.1rem;
+  color: #333;
+}
+
+.part-costs {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.part-cost-item {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.part-cost-item span:first-child {
+  color: #666;
+  font-weight: 500;
+}
+
+.part-cost-item span:last-child {
+  color: #333;
+  font-weight: 600;
+}
+
+.part-meta {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+  color: #666;
+  padding-top: 0.5rem;
+  border-top: 1px solid #eee;
+}
+
+.part-confidence,
+.part-type {
+  display: inline-block;
+}
+
 .part-name {
   font-weight: 600;
   color: #333;

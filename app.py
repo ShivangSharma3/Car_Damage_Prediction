@@ -16,7 +16,7 @@ import io
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 
-from predict import CarDamagePredictor
+from yolo_pretrained_predict import YOLOPretrainedPredictor
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for React frontend
@@ -33,9 +33,9 @@ app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Initialize predictor (load model once at startup)
-print("Loading model...")
-predictor = CarDamagePredictor()
-print("Model loaded successfully!")
+print("Loading YOLOv8 Pre-trained model with image analysis...")
+predictor = YOLOPretrainedPredictor()
+print("YOLOv8 model loaded successfully!")
 
 
 def allowed_file(filename):
@@ -121,8 +121,11 @@ def predict():
         with open(filepath, 'wb') as f:
             f.write(image_bytes)
         
-        # Make prediction
-        pred_class, confidence, cost_info = predictor.predict(filepath)
+        # Make prediction with YOLOv8
+        result = predictor.predict(filepath)
+        
+        # Extract cost estimate
+        cost_est = result.get('cost_estimation', {})
         
         # Clean up - remove uploaded file
         try:
@@ -130,30 +133,41 @@ def predict():
         except:
             pass
         
+        # Get max confidence for overall prediction
+        max_confidence = 0
+        if result['detected_parts']:
+            max_confidence = max(p['confidence'] * 100 for p in result['detected_parts'])
+        
         # Prepare response
         response = {
             'success': True,
             'prediction': {
-                'class': pred_class,
-                'class_name': 'Damaged' if pred_class == '00-damage' else 'No Damage',
-                'confidence': float(confidence * 100),  # Convert to percentage
+                'class': '00-damage' if result['is_damaged'] else '01-whole',
+                'class_name': 'Damaged' if result['is_damaged'] else 'No Damage',
+                'confidence': max_confidence,  # Highest confidence among detected parts
             },
             'damage_analysis': {
-                'is_damaged': cost_info['is_damaged'],
-                'severity': cost_info.get('severity', 'None'),
-                'damaged_parts': cost_info.get('damaged_parts', []),
-                'parts_count': cost_info.get('parts_count', 0),
-                'recommendation': cost_info.get('recommendation', 'No action needed')
+                'is_damaged': result['is_damaged'],
+                'severity': cost_est.get('severity', 'None'),
+                'damaged_parts': [p['part'] for p in result['detected_parts']],
+                'parts_count': len(result['detected_parts']),
+                'recommendation': cost_est.get('recommendation', 'No damage detected'),
+                'bounding_boxes': [
+                    {
+                        'part_name': det['part'],
+                        'confidence': det['confidence'] * 100,
+                        'bbox': det['bbox']  # [x1, y1, x2, y2]
+                    }
+                    for det in result['detected_parts']
+                ]
             },
             'cost_estimation': {
-                'parts_breakdown': cost_info.get('parts_breakdown', []),
-                'total_repair_cost': cost_info.get('total_repair_cost', 0),
-                'total_replacement_cost': cost_info.get('total_replacement_cost', 0),
-                'estimated_total_cost': cost_info.get('estimated_total_cost', 0),
-                'labor_cost': cost_info.get('labor_cost', 0),
-                'labor_hours': cost_info.get('labor_hours', 0),
-                'grand_total': cost_info.get('grand_total', 0),
-                'currency': 'INR'
+                'parts_breakdown': cost_est.get('parts_breakdown', []),
+                'total_parts_cost': cost_est.get('subtotal', 0),
+                'labor_cost': cost_est.get('labor_cost', 0),
+                'labor_hours': cost_est.get('labor_hours', 0),
+                'grand_total': cost_est.get('grand_total', 0),
+                'currency': cost_est.get('currency', 'INR')
             }
         }
         
@@ -174,21 +188,33 @@ def predict():
 def model_info():
     """Get model information"""
     try:
-        # Load training history if available
-        history_path = 'models/training_history.json'
-        training_info = {}
+        # Load YOLOv8 info if available
+        yolo_info_path = 'models/yolov8_info.json'
+        yolo_info = {}
         
-        if os.path.exists(history_path):
-            with open(history_path, 'r') as f:
-                training_info = json.load(f)
+        if os.path.exists(yolo_info_path):
+            with open(yolo_info_path, 'r') as f:
+                yolo_info = json.load(f)
         
         return jsonify({
-            'model_name': 'Car Damage Detection CNN',
-            'architecture': 'MobileNetV2 (Transfer Learning)',
-            'accuracy': training_info.get('test_accuracy', 'N/A'),
-            'classes': ['00-damage (Damaged)', '01-whole (No Damage)'],
-            'input_size': '224x224x3',
-            'training_info': training_info
+            'model_name': 'YOLOv8 Car Parts Damage Detection',
+            'architecture': 'YOLOv8n (Nano)',
+            'task': 'Object Detection',
+            'classes': [
+                'bumper', 'door', 'fender', 'grille', 'headlight', 
+                'taillight', 'mirror', 'hood', 'trunk', 'windshield',
+                'wheel', 'roof', 'pillar', 'quarter_panel', 'running_board', 'spoiler'
+            ],
+            'num_classes': 16,
+            'input_size': '640x640',
+            'parameters': '3.0M',
+            'training_info': yolo_info,
+            'metrics': {
+                'mAP50': yolo_info.get('mAP50', 'N/A'),
+                'mAP50-95': yolo_info.get('mAP50-95', 'N/A'),
+                'precision': yolo_info.get('precision', 'N/A'),
+                'recall': yolo_info.get('recall', 'N/A')
+            }
         }), 200
     
     except Exception as e:

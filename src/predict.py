@@ -29,6 +29,7 @@ class CarDamagePredictor:
         self.model = None
         self.class_names = []
         self.cost_mapping = {}
+        self.img_size = (224, 224)  # Default, will be updated from model
         
         self._load_model()
         self._load_cost_mapping()
@@ -37,6 +38,12 @@ class CarDamagePredictor:
         """Load the trained model and class names."""
         print(f"Loading model from {self.model_path}...")
         self.model = keras.models.load_model(self.model_path)
+        
+        # Get input size from model
+        input_shape = self.model.input_shape
+        if len(input_shape) == 4:  # (batch, height, width, channels)
+            self.img_size = (input_shape[1], input_shape[2])
+            print(f"✓ Model input size: {self.img_size[0]}x{self.img_size[1]}")
         
         # Load class names
         class_names_path = Path("data/processed/class_names.json")
@@ -121,8 +128,8 @@ class CarDamagePredictor:
         # Convert BGR to RGB
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         
-        # Resize to model input size
-        img = cv2.resize(img, (224, 224))
+        # Resize to model input size (dynamically detected)
+        img = cv2.resize(img, self.img_size)
         
         # Normalize
         img = img.astype(np.float32) / 255.0
@@ -259,15 +266,19 @@ class CarDamagePredictor:
         labor_cost = labor_hours * labor_rate
         
         # Decide recommendation based on severity
+        # PRIORITY: Show repair costs first, replacement only when necessary
         if severity == "Severe":
-            recommendation = "Replacement recommended for damaged parts"
+            recommendation = "Severe damage - Replacement may be necessary"
             estimated_total = total_replacement
+            cost_type = "Replacement"
         elif severity == "Moderate":
-            recommendation = "Repair recommended, replacement if severe"
-            estimated_total = int((total_repair + total_replacement) / 2)
-        else:
-            recommendation = "Repair recommended"
+            recommendation = "Moderate damage - Repair recommended"
             estimated_total = total_repair
+            cost_type = "Repair"
+        else:
+            recommendation = "Minor damage - Repair easily possible"
+            estimated_total = total_repair
+            cost_type = "Repair"
         
         # Grand total includes labor
         grand_total = estimated_total + labor_cost
@@ -279,6 +290,7 @@ class CarDamagePredictor:
             "damaged_parts": damaged_parts,
             "parts_count": len(damaged_parts),
             "recommendation": recommendation,
+            "cost_type": cost_type,
             "parts_breakdown": parts_breakdown,
             "total_repair_cost": total_repair,
             "total_replacement_cost": total_replacement,

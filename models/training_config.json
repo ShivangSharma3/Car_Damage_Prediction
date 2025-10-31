@@ -1,15 +1,15 @@
 {
-    "architecture": "mobilenet",
+    "architecture": "efficientnetv2b2",
     "epochs": 50,
-    "batch_size": 32,
+    "batch_size": 16,
     "learning_rate": 0.001,
     "use_augmentation": true,
-    "test_accuracy": 0.929347813129425,
-    "test_loss": 0.18363535404205322,
+    "test_accuracy": 0.5027173757553101,
+    "test_loss": 0.7045305371284485,
     "num_classes": 2,
     "class_names": [
         "01-whole",
         "00-damage"
     ],
-    "training_date": "2025-10-31 00:21:01"
+    "training_date": "2025-10-31 14:17:54"
 }

@@ -6,7 +6,7 @@ Defines the neural network model for car damage detection
 import tensorflow as tf
 from tensorflow import keras
 from tensorflow.keras import layers, models
-from tensorflow.keras.applications import MobileNetV2, ResNet50
+from tensorflow.keras.applications import MobileNetV2, ResNet50, EfficientNetV2B0, EfficientNetV2B1, EfficientNetV2B2
 from typing import Tuple, Optional
 import json
 
@@ -41,7 +41,7 @@ class CarDamageModel:
         Build the CNN model.
         
         Args:
-            architecture: Model architecture ('mobilenet', 'resnet', or 'custom')
+            architecture: Model architecture ('mobilenet', 'resnet', 'efficientnetv2b0', 'efficientnetv2b1', 'efficientnetv2b2', or 'custom')
             
         Returns:
             Compiled Keras model
@@ -51,6 +51,12 @@ class CarDamageModel:
         elif architecture == "resnet":
             self.model = self._build_resnet(
                 fine_tune=self.fine_tune, 
+                unfreeze_layers=self.unfreeze_layers
+            )
+        elif architecture in ["efficientnetv2b0", "efficientnetv2b1", "efficientnetv2b2"]:
+            self.model = self._build_efficientnetv2(
+                variant=architecture,
+                fine_tune=self.fine_tune,
                 unfreeze_layers=self.unfreeze_layers
             )
         else:
@@ -86,6 +92,80 @@ class CarDamageModel:
         outputs = layers.Dense(self.num_classes, activation='softmax')(x)
         
         model = keras.Model(inputs, outputs)
+        
+        return model
+    
+    def _build_efficientnetv2(self, variant: str = "efficientnetv2b2", 
+                              fine_tune: bool = False, 
+                              unfreeze_layers: int = 50) -> keras.Model:
+        """
+        Build model using EfficientNetV2 (transfer learning).
+        EfficientNetV2 is excellent for detecting minor scratches and dents.
+        
+        Args:
+            variant: EfficientNetV2 variant ('efficientnetv2b0', 'efficientnetv2b1', 'efficientnetv2b2')
+            fine_tune: Whether to unfreeze layers for fine-tuning
+            unfreeze_layers: Number of layers to unfreeze from the end
+        
+        Returns:
+            Keras model
+        """
+        # Select the appropriate EfficientNetV2 variant
+        if variant == "efficientnetv2b0":
+            base_model_class = EfficientNetV2B0
+        elif variant == "efficientnetv2b1":
+            base_model_class = EfficientNetV2B1
+        else:  # efficientnetv2b2
+            base_model_class = EfficientNetV2B2
+        
+        # Load pre-trained EfficientNetV2
+        base_model = base_model_class(
+            input_shape=(self.img_height, self.img_width, 3),
+            include_top=False,
+            weights='imagenet' if self.use_pretrained else None
+        )
+        
+        # Fine-tuning strategy
+        if fine_tune:
+            base_model.trainable = True
+            # Freeze all layers except the last 'unfreeze_layers'
+            for layer in base_model.layers[:-unfreeze_layers]:
+                layer.trainable = False
+            print(f"✓ Fine-tuning enabled: Last {unfreeze_layers} layers unfrozen")
+        else:
+            base_model.trainable = False
+            print(f"✓ All {variant} base layers frozen")
+        
+        # Build model with custom head optimized for damage detection
+        inputs = keras.Input(shape=(self.img_height, self.img_width, 3))
+        
+        # EfficientNetV2 has built-in preprocessing, but we'll add normalization
+        x = base_model(inputs, training=fine_tune)
+        x = layers.GlobalAveragePooling2D(name='avg_pool')(x)
+        x = layers.BatchNormalization(name='bn_1')(x)
+        x = layers.Dropout(0.4, name='dropout_1')(x)
+        
+        # Dense layers for feature extraction
+        x = layers.Dense(512, activation='relu', 
+                        kernel_regularizer=keras.regularizers.l2(0.0005),
+                        name='dense_1')(x)
+        x = layers.BatchNormalization(name='bn_2')(x)
+        x = layers.Dropout(0.3, name='dropout_2')(x)
+        
+        x = layers.Dense(256, activation='relu',
+                        kernel_regularizer=keras.regularizers.l2(0.0005),
+                        name='dense_2')(x)
+        x = layers.Dropout(0.2, name='dropout_3')(x)
+        
+        # Output layer
+        outputs = layers.Dense(self.num_classes, activation='softmax', name='predictions')(x)
+        
+        model = keras.Model(inputs, outputs, name=f'{variant}_damage_detection')
+        
+        print(f"✓ {variant} model built successfully")
+        print(f"✓ Input shape: {self.img_height}x{self.img_width}")
+        print(f"✓ Total layers: {len(model.layers)}")
+        print(f"✓ Trainable layers: {sum([layer.trainable for layer in model.layers])}")
         
         return model
     

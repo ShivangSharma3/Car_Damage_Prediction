@@ -1,0 +1,20 @@
+names:
+  0: bumper
+  1: door
+  2: fender
+  3: grille
+  4: headlight
+  5: taillight
+  6: mirror
+  7: hood
+  8: trunk
+  9: windshield
+  10: wheel
+  11: roof
+  12: pillar
+  13: quarter_panel
+  14: running_board
+  15: spoiler
+path: /Users/shivangsharma/Car_damage_project/data
+train: yolo_dataset/images/train
+val: yolo_dataset/images/val

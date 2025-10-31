@@ -29,11 +29,12 @@ const ModelInfo = ({ apiUrl }) => {
     return null;
   }
 
-  const accuracy = modelData.accuracy 
-    ? (typeof modelData.accuracy === 'number' 
-        ? (modelData.accuracy * 100).toFixed(2) 
-        : modelData.accuracy)
-    : 'N/A';
+  // Format metrics
+  const formatMetric = (value) => {
+    if (value === 'N/A' || value === undefined) return 'N/A';
+    if (typeof value === 'number') return (value * 100).toFixed(2);
+    return value;
+  };
 
   return (
     <div className="model-info">
@@ -48,20 +49,40 @@ const ModelInfo = ({ apiUrl }) => {
           <span className="detail-value">{modelData.architecture}</span>
         </div>
         <div className="detail-row">
-          <span className="detail-label">Accuracy:</span>
-          <span className="detail-value highlight">{accuracy}%</span>
+          <span className="detail-label">Task:</span>
+          <span className="detail-value">{modelData.task || 'Object Detection'}</span>
         </div>
+        <div className="detail-row">
+          <span className="detail-label">Parameters:</span>
+          <span className="detail-value">{modelData.parameters || 'N/A'}</span>
+        </div>
+        {modelData.metrics && (
+          <>
+            <div className="detail-row">
+              <span className="detail-label">mAP50:</span>
+              <span className="detail-value highlight">{formatMetric(modelData.metrics.mAP50)}%</span>
+            </div>
+            <div className="detail-row">
+              <span className="detail-label">Precision:</span>
+              <span className="detail-value">{formatMetric(modelData.metrics.precision)}%</span>
+            </div>
+            <div className="detail-row">
+              <span className="detail-label">Recall:</span>
+              <span className="detail-value">{formatMetric(modelData.metrics.recall)}%</span>
+            </div>
+          </>
+        )}
         <div className="detail-row">
           <span className="detail-label">Input Size:</span>
           <span className="detail-value">{modelData.input_size}</span>
         </div>
-        <div className="detail-row">
-          <span className="detail-label">Classes:</span>
-          <span className="detail-value">
+        <div className="detail-row full-width">
+          <span className="detail-label">Detectable Parts ({modelData.num_classes || modelData.classes.length}):</span>
+          <div className="classes-grid">
             {modelData.classes.map((cls, i) => (
               <span key={i} className="class-badge">{cls}</span>
             ))}
-          </span>
+          </div>
         </div>
       </div>
     </div>

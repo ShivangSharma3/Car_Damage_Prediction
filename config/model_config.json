@@ -1,17 +1,22 @@
 {
-  "architecture": "mobilenet",
-  "img_size": [224, 224],
-  "num_classes": 2,
+  "architecture": "yolov8",
+  "img_size": [
+    640,
+    640
+  ],
+  "num_classes": 16,
   "use_pretrained": true,
-  "fine_tune": false,
-  "unfreeze_layers": 40,
+  "fine_tune": true,
+  "unfreeze_layers": 100,
   "epochs": 50,
-  "batch_size": 32,
+  "batch_size": 16,
   "learning_rate": 0.001,
   "use_augmentation": true,
   "optimizer": "adam",
   "loss_function": "sparse_categorical_crossentropy",
-  "metrics": ["accuracy"],
+  "metrics": [
+    "accuracy"
+  ],
   "callbacks": {
     "early_stopping": {
       "enabled": true,
@@ -24,7 +29,7 @@
       "monitor": "val_loss",
       "factor": 0.5,
       "patience": 5,
-      "min_lr": 1e-7
+      "min_lr": 1e-07
     },
     "model_checkpoint": {
       "enabled": true,

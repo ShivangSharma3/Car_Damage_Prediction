@@ -141,14 +141,19 @@ def predict():
             'damage_analysis': {
                 'is_damaged': cost_info['is_damaged'],
                 'severity': cost_info.get('severity', 'None'),
+                'damaged_parts': cost_info.get('damaged_parts', []),
+                'parts_count': cost_info.get('parts_count', 0),
                 'recommendation': cost_info.get('recommendation', 'No action needed')
             },
             'cost_estimation': {
-                'repair_cost': cost_info.get('repair_cost', 0),
-                'replacement_cost': cost_info.get('replacement_cost', 0),
-                'estimated_cost': cost_info.get('estimated_cost', 0),
-                'currency': 'INR',
-                'parts_breakdown': cost_info.get('parts', [])
+                'parts_breakdown': cost_info.get('parts_breakdown', []),
+                'total_repair_cost': cost_info.get('total_repair_cost', 0),
+                'total_replacement_cost': cost_info.get('total_replacement_cost', 0),
+                'estimated_total_cost': cost_info.get('estimated_total_cost', 0),
+                'labor_cost': cost_info.get('labor_cost', 0),
+                'labor_hours': cost_info.get('labor_hours', 0),
+                'grand_total': cost_info.get('grand_total', 0),
+                'currency': 'INR'
             }
         }
         

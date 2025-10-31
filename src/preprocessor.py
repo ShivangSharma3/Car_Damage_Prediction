@@ -129,22 +129,28 @@ class ImagePreprocessor:
         
         return X_train, X_test, y_train, y_test
     
-    def create_data_augmentation(self) -> ImageDataGenerator:
+    def create_data_augmentation(self, config: dict = None) -> ImageDataGenerator:
         """
-        Create data augmentation generator for training.
+        Create data augmentation generator.
         
+        Args:
+            config: Optional configuration dictionary for augmentation parameters
+            
         Returns:
-            ImageDataGenerator configured for augmentation
+            ImageDataGenerator instance
         """
-        datagen = ImageDataGenerator(
-            rotation_range=20,
-            width_shift_range=0.2,
-            height_shift_range=0.2,
-            horizontal_flip=True,
-            zoom_range=0.2,
-            shear_range=0.2,
-            fill_mode='nearest'
-        )
+        if config is None:
+            config = {
+                'rotation_range': 20,
+                'width_shift_range': 0.2,
+                'height_shift_range': 0.2,
+                'horizontal_flip': True,
+                'zoom_range': 0.2,
+                'shear_range': 0.2,
+                'fill_mode': 'nearest'
+            }
+        
+        datagen = ImageDataGenerator(**config)
         
         return datagen
     

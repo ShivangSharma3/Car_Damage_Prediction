@@ -16,7 +16,9 @@ class CarDamageModel:
     
     def __init__(self, img_size: Tuple[int, int] = (224, 224), 
                  num_classes: int = 2,
-                 use_pretrained: bool = True):
+                 use_pretrained: bool = True,
+                 fine_tune: bool = False,
+                 unfreeze_layers: int = 40):
         """
         Initialize the model.
         
@@ -24,10 +26,14 @@ class CarDamageModel:
             img_size: Input image size (height, width)
             num_classes: Number of output classes
             use_pretrained: Whether to use pretrained weights (transfer learning)
+            fine_tune: Whether to unfreeze layers for fine-tuning
+            unfreeze_layers: Number of layers to unfreeze from the end
         """
         self.img_height, self.img_width = img_size
         self.num_classes = num_classes
         self.use_pretrained = use_pretrained
+        self.fine_tune = fine_tune
+        self.unfreeze_layers = unfreeze_layers
         self.model = None
         
     def build_model(self, architecture: str = "mobilenet") -> keras.Model:
@@ -43,7 +49,10 @@ class CarDamageModel:
         if architecture == "mobilenet":
             self.model = self._build_mobilenet()
         elif architecture == "resnet":
-            self.model = self._build_resnet()
+            self.model = self._build_resnet(
+                fine_tune=self.fine_tune, 
+                unfreeze_layers=self.unfreeze_layers
+            )
         else:
             self.model = self._build_custom_cnn()
         
@@ -80,9 +89,13 @@ class CarDamageModel:
         
         return model
     
-    def _build_resnet(self) -> keras.Model:
+    def _build_resnet(self, fine_tune: bool = False, unfreeze_layers: int = 40) -> keras.Model:
         """
         Build model using ResNet50 (transfer learning).
+        
+        Args:
+            fine_tune: Whether to unfreeze layers for fine-tuning
+            unfreeze_layers: Number of layers to unfreeze from the end
         
         Returns:
             Keras model
@@ -94,15 +107,33 @@ class CarDamageModel:
             weights='imagenet' if self.use_pretrained else None
         )
         
-        # Freeze base model layers
-        base_model.trainable = False
+        # Fine-tuning strategy: unfreeze last N layers
+        if fine_tune:
+            # Unfreeze the last layers for fine-tuning
+            base_model.trainable = True
+            # Freeze all layers except the last 'unfreeze_layers'
+            for layer in base_model.layers[:-unfreeze_layers]:
+                layer.trainable = False
+            print(f"✓ Fine-tuning enabled: Last {unfreeze_layers} layers unfrozen")
+        else:
+            # Freeze all base model layers for initial training
+            base_model.trainable = False
+            print("✓ All ResNet50 base layers frozen")
         
-        # Add custom classification head
+        # Add custom classification head with better regularization
         inputs = keras.Input(shape=(self.img_height, self.img_width, 3))
-        x = base_model(inputs, training=False)
+        
+        # Preprocessing layer for better normalization
+        x = layers.Rescaling(1./127.5, offset=-1)(inputs)  # Scale to [-1, 1]
+        
+        x = base_model(x, training=fine_tune)
         x = layers.GlobalAveragePooling2D()(x)
-        x = layers.Dropout(0.3)(x)
-        x = layers.Dense(512, activation='relu')(x)
+        x = layers.BatchNormalization()(x)
+        x = layers.Dropout(0.5)(x)
+        x = layers.Dense(512, activation='relu', kernel_regularizer=keras.regularizers.l2(0.001))(x)
+        x = layers.BatchNormalization()(x)
+        x = layers.Dropout(0.4)(x)
+        x = layers.Dense(256, activation='relu', kernel_regularizer=keras.regularizers.l2(0.001))(x)
         x = layers.Dropout(0.3)(x)
         outputs = layers.Dense(self.num_classes, activation='softmax')(x)
         

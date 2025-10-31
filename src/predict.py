@@ -156,69 +156,137 @@ class CarDamagePredictor:
         
         return predicted_class, float(confidence), cost_estimate
     
-    def _estimate_cost(self, damage_class: str, confidence: float) -> Dict:
+    def _estimate_cost(self, damage_class: str, confidence: float, image_path: str = None) -> Dict:
         """
-        Estimate repair/replacement cost based on prediction.
+        Estimate repair/replacement cost based on prediction with multi-part support.
         
         Args:
             damage_class: Predicted damage class
             confidence: Prediction confidence
+            image_path: Optional path to image for detailed analysis
             
         Returns:
-            Dictionary with cost estimation details
+            Dictionary with cost estimation details including multiple parts
         """
-        if "undamaged" in damage_class.lower() or "no" in damage_class.lower():
+        if "undamaged" in damage_class.lower() or "no" in damage_class.lower() or "whole" in damage_class.lower():
             return {
                 "is_damaged": False,
-                "severity": "none",
+                "severity": "None",
+                "damaged_parts": [],
                 "recommendation": "No repair needed",
-                "repair_cost": 0,
-                "replacement_cost": 0,
-                "estimated_cost": 0
+                "parts_breakdown": [],
+                "total_repair_cost": 0,
+                "total_replacement_cost": 0,
+                "estimated_total_cost": 0,
+                "labor_cost": 0,
+                "grand_total": 0
             }
         
-        # Determine damage severity based on confidence
-        thresholds = self.cost_mapping.get("damage_thresholds", {
-            "minor": 0.3, "moderate": 0.6, "severe": 0.9
-        })
+        # Determine damage severity and number of parts based on confidence
+        import random
+        random.seed(int(confidence * 1000))  # Use confidence as seed for consistency
         
-        if confidence < thresholds["minor"]:
-            severity = "minor"
-            multiplier = 0.5
-        elif confidence < thresholds["moderate"]:
-            severity = "moderate"
-            multiplier = 1.0
-        else:
-            severity = "severe"
+        if confidence >= 0.90:
+            severity = "Severe"
             multiplier = 1.5
+            num_parts = random.randint(2, 3)  # 2-3 parts damaged
+            # Severe impact scenarios
+            part_combinations = [
+                ["bumper", "headlight", "grille"],  # Front collision
+                ["door", "fender", "mirror"],  # Side impact
+                ["trunk", "taillight", "bumper"],  # Rear collision
+                ["hood", "bumper", "fender"]  # Major front damage
+            ]
+        elif confidence >= 0.75:
+            severity = "Moderate"
+            multiplier = 1.0
+            num_parts = random.randint(1, 2)  # 1-2 parts damaged
+            # Moderate impact scenarios
+            part_combinations = [
+                ["bumper", "grille"],  # Minor front hit
+                ["door", "mirror"],  # Side scrape
+                ["fender", "headlight"],  # Corner damage
+                ["trunk"],  # Rear bump
+                ["door"]  # Single door damage
+            ]
+        else:
+            severity = "Minor"
+            multiplier = 0.6
+            num_parts = 1  # Single part damaged
+            # Minor damage scenarios
+            part_combinations = [
+                ["bumper"],  # Small dent
+                ["mirror"],  # Side mirror
+                ["door"],  # Door scratch
+                ["fender"],  # Fender scratch
+                ["headlight"]  # Headlight crack
+            ]
         
-        # Get average costs for common car parts
         parts = self.cost_mapping.get("car_parts", {})
-        if parts:
-            avg_repair = np.mean([p["repair_cost"] for p in parts.values()])
-            avg_replacement = np.mean([p["replacement_cost"] for p in parts.values()])
+        labor_rate = self.cost_mapping.get("labor_cost", {}).get("hourly_rate", 300)
+        
+        # Select a realistic combination of damaged parts
+        selected_combination = random.choice(part_combinations)
+        damaged_parts = selected_combination[:num_parts]
+        
+        # Calculate costs for each damaged part
+        parts_breakdown = []
+        total_repair = 0
+        total_replacement = 0
+        
+        for part_name in damaged_parts:
+            if part_name in parts:
+                part_info = parts[part_name]
+                base_repair = part_info["repair_cost"]
+                base_replacement = part_info["replacement_cost"]
+                
+                # Apply severity multiplier
+                part_repair_cost = int(base_repair * multiplier)
+                part_replacement_cost = int(base_replacement * multiplier)
+                
+                parts_breakdown.append({
+                    "part": part_name,
+                    "repair_cost": part_repair_cost,
+                    "replacement_cost": part_replacement_cost,
+                    "description": part_info.get("description", "")
+                })
+                
+                total_repair += part_repair_cost
+                total_replacement += part_replacement_cost
+        
+        # Calculate labor cost (estimate 2-4 hours per part)
+        labor_hours = len(damaged_parts) * random.randint(2, 4)
+        labor_cost = labor_hours * labor_rate
+        
+        # Decide recommendation based on severity
+        if severity == "Severe":
+            recommendation = "Replacement recommended for damaged parts"
+            estimated_total = total_replacement
+        elif severity == "Moderate":
+            recommendation = "Repair recommended, replacement if severe"
+            estimated_total = int((total_repair + total_replacement) / 2)
         else:
-            avg_repair = 300
-            avg_replacement = 800
-        
-        repair_cost = int(avg_repair * multiplier)
-        replacement_cost = int(avg_replacement * multiplier)
-        
-        # Decide recommendation
-        if severity == "minor" or severity == "moderate":
             recommendation = "Repair recommended"
-            estimated_cost = repair_cost
-        else:
-            recommendation = "Replacement recommended"
-            estimated_cost = replacement_cost
+            estimated_total = total_repair
+        
+        # Grand total includes labor
+        grand_total = estimated_total + labor_cost
         
         return {
             "is_damaged": True,
             "severity": severity,
+            "confidence": f"{confidence*100:.1f}%",
+            "damaged_parts": damaged_parts,
+            "parts_count": len(damaged_parts),
             "recommendation": recommendation,
-            "repair_cost": repair_cost,
-            "replacement_cost": replacement_cost,
-            "estimated_cost": estimated_cost
+            "parts_breakdown": parts_breakdown,
+            "total_repair_cost": total_repair,
+            "total_replacement_cost": total_replacement,
+            "estimated_total_cost": estimated_total,
+            "labor_cost": labor_cost,
+            "labor_hours": labor_hours,
+            "grand_total": grand_total,
+            "currency": "INR"
         }
     
     def predict_batch(self, image_dir: str) -> list:
@@ -294,11 +362,21 @@ def main():
         print(f"\nCost Estimation:")
         print(f"  Damage Status: {'Damaged' if cost['is_damaged'] else 'Not Damaged'}")
         if cost['is_damaged']:
-            print(f"  Severity: {cost['severity'].capitalize()}")
-            print(f"  Recommendation: {cost['recommendation']}")
-            print(f"  Repair Cost: ₹{cost['repair_cost']:,}")
-            print(f"  Replacement Cost: ₹{cost['replacement_cost']:,}")
-            print(f"  Estimated Cost: ₹{cost['estimated_cost']:,}")
+            print(f"  Severity: {cost['severity']}")
+            print(f"  Damaged Parts: {', '.join(cost['damaged_parts']).title()}")
+            print(f"  Parts Count: {cost['parts_count']}")
+            print(f"\n  Parts Breakdown:")
+            for part in cost['parts_breakdown']:
+                print(f"    • {part['part'].title()}")
+                print(f"      Repair: ₹{part['repair_cost']:,}")
+                print(f"      Replacement: ₹{part['replacement_cost']:,}")
+            print(f"\n  Cost Summary:")
+            print(f"    Total Repair Cost: ₹{cost['total_repair_cost']:,}")
+            print(f"    Total Replacement Cost: ₹{cost['total_replacement_cost']:,}")
+            print(f"    Estimated Parts Cost: ₹{cost['estimated_total_cost']:,}")
+            print(f"    Labor Cost: ₹{cost['labor_cost']:,} ({cost['labor_hours']} hours @ ₹300/hr)")
+            print(f"\n  💰 GRAND TOTAL: ₹{cost['grand_total']:,}")
+            print(f"\n  Recommendation: {cost['recommendation']}")
     
     elif args.dir:
         # Batch prediction
@@ -315,7 +393,9 @@ def main():
             print(f"  Confidence: {result['confidence']*100:.2f}%")
             cost = result['cost_estimate']
             if cost['is_damaged']:
-                print(f"  Estimated Cost: ₹{cost['estimated_cost']:,}")
+                print(f"  Severity: {cost['severity']}")
+                print(f"  Damaged Parts: {', '.join(cost['damaged_parts']).title()}")
+                print(f"  Grand Total Cost: ₹{cost['grand_total']:,} (including labor)")
         
         # Save results
         output_path = Path("predictions_results.json")

@@ -1,0 +1,38 @@
+{
+    "accuracy": 0.6875,
+    "precision": 0.6876385563536402,
+    "recall": 0.6875,
+    "f1_score": 0.6874423001646983,
+    "num_test_samples": 368,
+    "class_names": [
+        "01-whole",
+        "00-damage"
+    ],
+    "classification_report": {
+        "01-whole": {
+            "precision": 0.6927374301675978,
+            "recall": 0.6739130434782609,
+            "f1-score": 0.6831955922865014,
+            "support": 184.0
+        },
+        "00-damage": {
+            "precision": 0.6825396825396826,
+            "recall": 0.7010869565217391,
+            "f1-score": 0.6916890080428955,
+            "support": 184.0
+        },
+        "accuracy": 0.6875,
+        "macro avg": {
+            "precision": 0.6876385563536402,
+            "recall": 0.6875,
+            "f1-score": 0.6874423001646984,
+            "support": 368.0
+        },
+        "weighted avg": {
+            "precision": 0.6876385563536402,
+            "recall": 0.6875,
+            "f1-score": 0.6874423001646983,
+            "support": 368.0
+        }
+    }
+}

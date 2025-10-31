@@ -84,6 +84,16 @@ const PredictionResult = ({ result, imageUrl, onReset }) => {
                       {damage_analysis.severity}
                     </span>
                   </div>
+                  {damage_analysis.damaged_parts && damage_analysis.damaged_parts.length > 0 && (
+                    <div className="info-item full-width">
+                      <span className="info-label">Damaged Parts ({damage_analysis.parts_count}):</span>
+                      <span className="info-value">
+                        {damage_analysis.damaged_parts.map(part => 
+                          part.charAt(0).toUpperCase() + part.slice(1)
+                        ).join(', ')}
+                      </span>
+                    </div>
+                  )}
                   <div className="info-item full-width">
                     <span className="info-label">Recommendation:</span>
                     <span className="info-value">{damage_analysis.recommendation}</span>
@@ -91,49 +101,74 @@ const PredictionResult = ({ result, imageUrl, onReset }) => {
                 </div>
               </div>
 
-              {/* Cost Estimation */}
-              <div className="cost-info">
-                <h3>Cost Estimation</h3>
-                <div className="cost-grid">
-                  <div className="cost-card">
-                    <div className="cost-label">Repair Cost</div>
-                    <div className="cost-value">
-                      {formatCurrency(cost_estimation.repair_cost)}
-                    </div>
-                  </div>
-                  <div className="cost-card">
-                    <div className="cost-label">Replacement Cost</div>
-                    <div className="cost-value">
-                      {formatCurrency(cost_estimation.replacement_cost)}
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="estimated-cost">
-                  <div className="estimated-label">Estimated Total Cost</div>
-                  <div className="estimated-value">
-                    {formatCurrency(cost_estimation.estimated_cost)}
-                  </div>
-                  <div className="cost-note">
-                    * Based on {cost_estimation.currency} pricing for budget cars
-                  </div>
-                </div>
-              </div>
-
               {/* Parts Breakdown */}
               {cost_estimation.parts_breakdown && cost_estimation.parts_breakdown.length > 0 && (
                 <div className="parts-breakdown">
-                  <h3>Affected Parts</h3>
+                  <h3>💰 Parts Cost Breakdown</h3>
                   <div className="parts-list">
                     {cost_estimation.parts_breakdown.map((part, index) => (
-                      <div key={index} className="part-item">
-                        <span className="part-name">{part.name}</span>
-                        <span className="part-cost">{formatCurrency(part.cost)}</span>
+                      <div key={index} className="part-item-detailed">
+                        <div className="part-header">
+                          <strong>{part.part.charAt(0).toUpperCase() + part.part.slice(1)}</strong>
+                        </div>
+                        <div className="part-costs">
+                          <div className="part-cost-item">
+                            <span>Repair:</span>
+                            <span>{formatCurrency(part.repair_cost)}</span>
+                          </div>
+                          <div className="part-cost-item">
+                            <span>Replace:</span>
+                            <span>{formatCurrency(part.replacement_cost)}</span>
+                          </div>
+                        </div>
+                        {part.description && (
+                          <div className="part-description">{part.description}</div>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
               )}
+
+              {/* Cost Estimation */}
+              <div className="cost-info">
+                <h3>💵 Total Cost Estimation</h3>
+                <div className="cost-summary-grid">
+                  <div className="cost-summary-item">
+                    <div className="cost-label">Parts Repair Total</div>
+                    <div className="cost-value-small">
+                      {formatCurrency(cost_estimation.total_repair_cost)}
+                    </div>
+                  </div>
+                  <div className="cost-summary-item">
+                    <div className="cost-label">Parts Replacement Total</div>
+                    <div className="cost-value-small">
+                      {formatCurrency(cost_estimation.total_replacement_cost)}
+                    </div>
+                  </div>
+                  <div className="cost-summary-item">
+                    <div className="cost-label">
+                      Labor Cost ({cost_estimation.labor_hours}h @ ₹300/hr)
+                    </div>
+                    <div className="cost-value-small">
+                      {formatCurrency(cost_estimation.labor_cost)}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="estimated-cost grand-total">
+                  <div className="estimated-label">💰 GRAND TOTAL</div>
+                  <div className="estimated-value grand">
+                    {formatCurrency(cost_estimation.grand_total)}
+                  </div>
+                  <div className="cost-note">
+                    * Includes parts ({formatCurrency(cost_estimation.estimated_total_cost)}) + Labor ({formatCurrency(cost_estimation.labor_cost)})
+                  </div>
+                  <div className="cost-note">
+                    * Based on Swift/WagonR pricing (GST extra)
+                  </div>
+                </div>
+              </div>
             </>
           )}
 

@@ -3,6 +3,8 @@
   "img_size": [224, 224],
   "num_classes": 2,
   "use_pretrained": true,
+  "fine_tune": false,
+  "unfreeze_layers": 40,
   "epochs": 50,
   "batch_size": 32,
   "learning_rate": 0.001,

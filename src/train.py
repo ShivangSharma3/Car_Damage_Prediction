@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import matplotlib.pyplot as plt
 from datetime import datetime
+import tensorflow as tf
 
 from model import CarDamageModel, create_callbacks
 from preprocessor import ImagePreprocessor
@@ -99,7 +100,9 @@ def train_model(architecture: str = "mobilenet",
                 epochs: int = 50,
                 batch_size: int = 32,
                 learning_rate: float = 0.001,
-                use_augmentation: bool = True):
+                use_augmentation: bool = True,
+                fine_tune: bool = False,
+                unfreeze_layers: int = 40):
     """
     Train the car damage detection model.
     
@@ -109,6 +112,8 @@ def train_model(architecture: str = "mobilenet",
         batch_size: Batch size for training
         learning_rate: Learning rate for optimizer
         use_augmentation: Whether to use data augmentation
+        fine_tune: Whether to unfreeze layers for fine-tuning
+        unfreeze_layers: Number of layers to unfreeze from the end
     """
     print("=" * 60)
     print("Car Damage Detection Model Training")
@@ -121,10 +126,16 @@ def train_model(architecture: str = "mobilenet",
     
     # Create model
     print(f"\nBuilding {architecture} model...")
+    print(f"Fine-tuning enabled: {fine_tune}")
+    if fine_tune:
+        print(f"Unfreezing last {unfreeze_layers} layers")
+    
     car_model = CarDamageModel(
         img_size=(224, 224),
         num_classes=num_classes,
-        use_pretrained=True
+        use_pretrained=True,
+        fine_tune=fine_tune,
+        unfreeze_layers=unfreeze_layers
     )
     
     model = car_model.build_model(architecture=architecture)
@@ -134,18 +145,35 @@ def train_model(architecture: str = "mobilenet",
     print("\nModel Architecture:")
     car_model.get_model_summary()
     
+    # Print trainable parameters
+    trainable_count = sum([tf.size(w).numpy() for w in model.trainable_weights])
+    non_trainable_count = sum([tf.size(w).numpy() for w in model.non_trainable_weights])
+    print(f"\nTrainable parameters: {trainable_count:,}")
+    print(f"Non-trainable parameters: {non_trainable_count:,}")
+    
     # Create callbacks
     callbacks = create_callbacks(model_dir="models")
     
     # Train model
     print(f"\nTraining model for {epochs} epochs...")
     print(f"Batch size: {batch_size}")
+    print(f"Learning rate: {learning_rate}")
     print(f"Data augmentation: {use_augmentation}")
     
     if use_augmentation:
-        # Use data augmentation
+        # Use data augmentation with config
         preprocessor = ImagePreprocessor()
-        datagen = preprocessor.create_data_augmentation()
+        
+        # Load augmentation config from model config
+        config_path = Path("config/model_config.json")
+        if config_path.exists():
+            with open(config_path, 'r') as f:
+                model_config = json.load(f)
+                aug_config = model_config.get('data_augmentation', {})
+        else:
+            aug_config = {}
+        
+        datagen = preprocessor.create_data_augmentation(config=aug_config)
         datagen.fit(X_train)
         
         history = model.fit(
@@ -220,7 +248,9 @@ def main():
             "epochs": 50,
             "batch_size": 32,
             "learning_rate": 0.001,
-            "use_augmentation": True
+            "use_augmentation": True,
+            "fine_tune": False,
+            "unfreeze_layers": 40
         }
         print("Using default configuration")
     
@@ -230,7 +260,9 @@ def main():
         epochs=config["epochs"],
         batch_size=config["batch_size"],
         learning_rate=config["learning_rate"],
-        use_augmentation=config["use_augmentation"]
+        use_augmentation=config["use_augmentation"],
+        fine_tune=config.get("fine_tune", False),
+        unfreeze_layers=config.get("unfreeze_layers", 40)
     )
 
 
